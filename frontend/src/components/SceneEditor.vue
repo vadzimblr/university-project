@@ -49,7 +49,7 @@ function toggleSelect(idx: number, evt: MouseEvent) {
   else selected.value.splice(pos, 1);
 }
 
-const selectionInfo = computed(() => {
+const selectionInfo = computed<{ mode: 'head' | 'tail' | null; count: number }>(() => {
   const list = [...selected.value].sort((a, b) => a - b);
   if (!list.length) return { mode: null as 'head' | 'tail' | null, count: 0 };
   const len = sentencesList.value.length;

@@ -153,6 +153,18 @@ body {
   animation: fadeUp 320ms ease-out both;
 }
 
+.fade-menu-enter-active,
+.fade-menu-leave-active {
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
+.fade-menu-enter-from,
+.fade-menu-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+
 .line-clamp-2 {
   display: -webkit-box;
   -webkit-line-clamp: 2;

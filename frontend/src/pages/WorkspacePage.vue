@@ -102,6 +102,21 @@ function applyMergeShort() {
   scenes.queueMergeShortScenes(mergeThreshold.value);
 }
 
+function handleUpdateText(text: string) {
+  if (!selectedScene.value) return;
+  scenes.updateSceneText(selectedScene.value.sceneNumber, text);
+}
+
+function handleMoveSentences(mode: 'head' | 'tail', count: number, dir: 'prev' | 'next') {
+  if (!selectedScene.value) return;
+  scenes.moveSentences(selectedScene.value.sceneNumber, mode, count, dir);
+}
+
+function handleMergeScene(dir: 'prev' | 'next') {
+  if (!selectedScene.value) return;
+  scenes.queueMerge(selectedScene.value.sceneNumber, dir);
+}
+
 async function confirmApprove() {
   if (saving.value) return;
   if (isApproved.value) return;
@@ -255,9 +270,9 @@ function onKeys(event: KeyboardEvent) {
             :merge-next-queued="!!scenes.pendingManualMergeLinks[selectedScene.sceneNumber]"
             :read-only="isApproved"
             @request-sentences="scenes.loadSentences(selectedScene.sceneNumber)"
-            @update-text="(text) => scenes.updateSceneText(selectedScene.sceneNumber, text)"
-            @move-sentences="(mode, count, dir) => scenes.moveSentences(selectedScene.sceneNumber, mode, count, dir)"
-            @merge-scene="(dir) => scenes.queueMerge(selectedScene.sceneNumber, dir)"
+            @update-text="handleUpdateText"
+            @move-sentences="handleMoveSentences"
+            @merge-scene="handleMergeScene"
           />
         </div>
       </section>

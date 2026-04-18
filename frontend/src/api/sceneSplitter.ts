@@ -1,4 +1,5 @@
 import type { DocumentSummary } from '@/types/models';
+import { authFetch } from '@/api/http';
 
 const API_BASE = ((import.meta.env.VITE_SCENE_SPLITTER_URL as string | undefined) ?? '/api').replace(/\/$/, '');
 
@@ -47,7 +48,7 @@ export interface SceneSentencesResponse {
 }
 
 export async function fetchDocuments(): Promise<DocumentSummary[]> {
-  const res = await fetch(`${API_BASE}/documents`);
+  const res = await authFetch(`${API_BASE}/documents`);
   if (!res.ok) throw new Error(`Failed to fetch documents: ${res.status}`);
   const data = (await res.json()) as DocumentsResponse;
   return data.documents.map((doc) => ({
@@ -71,7 +72,7 @@ export async function uploadDocument(file: File, startPage = 1, endPage = 999): 
   formData.append('start_page', String(startPage));
   formData.append('end_page', String(endPage));
 
-  const res = await fetch(`${API_BASE}/split-scenes/`, {
+  const res = await authFetch(`${API_BASE}/split-scenes/`, {
     method: 'POST',
     body: formData,
   });
@@ -85,19 +86,19 @@ export async function uploadDocument(file: File, startPage = 1, endPage = 999): 
 }
 
 export async function fetchScenes(jobId: string): Promise<ScenesResponse> {
-  const res = await fetch(`${API_BASE}/jobs/${jobId}/scenes`);
+  const res = await authFetch(`${API_BASE}/jobs/${jobId}/scenes`);
   if (!res.ok) throw new Error(`Failed to fetch scenes: ${res.status}`);
   return (await res.json()) as ScenesResponse;
 }
 
 export async function fetchSceneSentences(jobId: string, sceneNumber: number): Promise<SceneSentencesResponse> {
-  const res = await fetch(`${API_BASE}/jobs/${jobId}/scenes/${sceneNumber}/sentences`);
+  const res = await authFetch(`${API_BASE}/jobs/${jobId}/scenes/${sceneNumber}/sentences`);
   if (!res.ok) throw new Error(`Failed to fetch sentences: ${res.status}`);
   return (await res.json()) as SceneSentencesResponse;
 }
 
 export async function patchScenes(jobId: string, patches: Array<{ scene_number: number; scene_text: string }>) {
-  const res = await fetch(`${API_BASE}/jobs/${jobId}/scenes`, {
+  const res = await authFetch(`${API_BASE}/jobs/${jobId}/scenes`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ scenes: patches }),
@@ -110,7 +111,7 @@ export async function patchScenes(jobId: string, patches: Array<{ scene_number: 
 }
 
 export async function approveJob(jobId: string) {
-  const res = await fetch(`${API_BASE}/jobs/${jobId}/approve`, {
+  const res = await authFetch(`${API_BASE}/jobs/${jobId}/approve`, {
     method: 'POST',
   });
   if (!res.ok) {
@@ -121,7 +122,7 @@ export async function approveJob(jobId: string) {
 }
 
 export async function mergeScenes(jobId: string, sceneNumbers: number[]) {
-  const res = await fetch(`${API_BASE}/jobs/${jobId}/scenes/merge`, {
+  const res = await authFetch(`${API_BASE}/jobs/${jobId}/scenes/merge`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ scene_numbers: sceneNumbers }),

@@ -1,3 +1,5 @@
+import { authFetch } from '@/api/http';
+
 export interface GeneratedImageResponse {
   story_uuid: string;
   scene_number: number;
@@ -24,7 +26,7 @@ export async function fetchSceneImage(
   const params = new URLSearchParams();
   if (options.expiresSeconds) params.set('expires_seconds', String(options.expiresSeconds));
 
-  const res = await fetch(
+  const res = await authFetch(
     `${API_BASE}/stories/${encodeURIComponent(storyUuid)}/scenes/${sceneNumber}/image${params.toString() ? `?${params}` : ''}`,
     { signal: options.signal },
   );

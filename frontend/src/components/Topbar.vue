@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AuthPill from '@/components/AuthPill.vue';
+
 defineProps<{
   documentName: string;
   stage: 'upload' | 'segmenting' | 'review' | 'generate';
@@ -30,6 +32,7 @@ const stageTitle: Record<'upload' | 'segmenting' | 'review' | 'generate', string
       </div>
 
       <div class="hidden items-center gap-2 md:flex">
+        <AuthPill />
         <button class="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-sm" @click="emit('openHelp')">Шорткаты</button>
         <button class="rounded-full bg-slate-900 px-3 py-1.5 text-sm text-white" @click="emit('openSettings')">Главная</button>
       </div>

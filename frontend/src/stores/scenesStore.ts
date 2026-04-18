@@ -269,8 +269,7 @@ export const useScenesStore = defineStore('scenes', () => {
 
   function markScenesGenerating() {
     for (const scene of scenes.value) {
-      if (scene.status && scene.status !== 'pending' && scene.status !== 'approved') continue;
-      if (scene.status === 'ready') continue;
+      if (scene.status === 'ready' || scene.status === 'generating' || scene.status === 'error') continue;
       scene.status = 'generating';
     }
   }

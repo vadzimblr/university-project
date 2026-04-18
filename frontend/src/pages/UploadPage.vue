@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useDocumentsStore } from '@/stores/documentsStore';
 import { useRouter } from 'vue-router';
 import { statusLabel } from '@/utils/statusLabel';
+import AuthPill from '@/components/AuthPill.vue';
 
 const documentsStore = useDocumentsStore();
 const router = useRouter();
@@ -106,9 +107,16 @@ function openDocument(docId: string, statusRaw: string) {
 <template>
   <main class="page-fade mx-auto flex min-h-screen w-full max-w-6xl flex-col gap-6 px-4 py-10 lg:px-6">
     <section class="comic-card halftone p-8">
-      <p class="text-[11px] font-semibold uppercase tracking-[0.32em] text-slate-500">Storybook AI Studio</p>
-      <h1 class="comic-title mt-3 text-3xl font-semibold md:text-4xl">Проект по визуализации сюжетов из PDF</h1>
-      <p class="mt-3 max-w-3xl text-slate-600">Инструмент для разметки сцен и подготовки иллюстраций для дальнейшего анализа и сборки последовательности.</p>
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p class="text-[11px] font-semibold uppercase tracking-[0.32em] text-slate-500">Storybook AI Studio</p>
+          <h1 class="comic-title mt-3 text-3xl font-semibold md:text-4xl">Проект по визуализации сюжетов из PDF</h1>
+          <p class="mt-3 max-w-3xl text-slate-600">Инструмент для разметки сцен и подготовки иллюстраций для дальнейшего анализа и сборки последовательности.</p>
+        </div>
+        <div class="ml-auto">
+          <AuthPill />
+        </div>
+      </div>
     </section>
 
     <section
