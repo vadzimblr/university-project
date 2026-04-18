@@ -2,7 +2,7 @@ from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Depends
 from sqlalchemy.orm import Session
 
 from app.services.tasks.extract_text_task import extract_text_task
-from app.models import Scene, Document
+from app.models import Scene
 from app.repositories.processing_job_repository import ProcessingJobRepository
 from app.repositories.document_repository import DocumentRepository
 from app.models.enums import ProcessingStatus
@@ -45,11 +45,19 @@ from app.api.schemas import (
 )
 from app.utils.auth import get_current_user
 
-router = APIRouter(dependencies=[Depends(get_current_user)])
+router = APIRouter()
+
+
+def _owner_sub(current_user: dict) -> str:
+    return str(current_user.get("sub") or "anonymous")
+
 
 @router.get("/documents", response_model=DocumentsResponse)
-async def list_documents(session: Session = Depends(get_db)):
-    documents = session.query(Document).all()
+async def list_documents(
+    session: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
+):
+    documents = DocumentRepository(session).list_by_owner(_owner_sub(current_user))
     return DocumentsResponse(
         documents=[
             DocumentItem(
@@ -77,7 +85,8 @@ async def split_scenes_from_pdf(
     file: UploadFile = File(...),
     start_page: int = Form(1),
     end_page: int = Form(999),
-    session: Session = Depends(get_db)
+    session: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
     if not file.filename.endswith('.pdf'):
         raise HTTPException(status_code=400, detail="Only PDF files are supported")
@@ -87,6 +96,7 @@ async def split_scenes_from_pdf(
     doc_repo = DocumentRepository(session)
     document = doc_repo.create(
         filename=file.filename,
+        owner_sub=_owner_sub(current_user),
         file_size=len(pdf_bytes),
         mime_type=file.content_type or "application/pdf"
     )
@@ -113,10 +123,11 @@ async def split_scenes_from_pdf(
 @router.get("/jobs/{job_id}/status")
 async def get_job_status(
     job_id: str,
-    session: Session = Depends(get_db)
+    session: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
     job_repo = ProcessingJobRepository(session)
-    job = job_repo.get_by_id(job_id)
+    job = job_repo.get_by_id_for_owner(job_id, _owner_sub(current_user))
     
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
@@ -147,10 +158,11 @@ async def get_job_status(
 @router.get("/jobs/{job_id}/scenes")
 async def get_job_scenes(
     job_id: str,
-    session: Session = Depends(get_db)
+    session: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
     job_repo = ProcessingJobRepository(session)
-    job = job_repo.get_by_id(job_id)
+    job = job_repo.get_by_id_for_owner(job_id, _owner_sub(current_user))
     
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
@@ -176,9 +188,12 @@ async def get_job_scenes(
     if status_value not in allowed_statuses:
         raise HTTPException(status_code=400, detail="Scenes are not ready yet")
     
-    scenes = session.query(Scene).filter(
-        Scene.processing_job_id == job_id
-    ).order_by(Scene.scene_number).all()
+    scenes = (
+        session.query(Scene)
+        .filter(Scene.processing_job_id == job.id)
+        .order_by(Scene.scene_number)
+        .all()
+    )
     
     return {
         "job_id": job_id,
@@ -200,11 +215,12 @@ async def get_job_scenes(
 async def get_scene_sentences(
     job_id: str,
     scene_number: int,
-    session: Session = Depends(get_db)
+    session: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
     service = SceneQueryService(session)
     try:
-        sentences = service.get_scene_sentences(job_id, scene_number)
+        sentences = service.get_scene_sentences(job_id, scene_number, _owner_sub(current_user))
     except JobQueryNotFound as e:
         raise HTTPException(status_code=404, detail=str(e))
     except SceneQueryNotFound as e:
@@ -224,12 +240,17 @@ async def get_scene_sentences(
 async def patch_job_scenes(
     job_id: str,
     payload: ScenePatchRequest,
-    session: Session = Depends(get_db)
+    session: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
     service = SceneUpdateService(session)
 
     try:
-        updated_scenes = service.update_scenes(job_id, [scene.model_dump() for scene in payload.scenes])
+        updated_scenes = service.update_scenes(
+            job_id,
+            _owner_sub(current_user),
+            [scene.model_dump() for scene in payload.scenes],
+        )
     except JobNotEditableError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except SceneNotFoundError as e:
@@ -258,12 +279,13 @@ async def patch_job_scenes(
 async def merge_job_scenes(
     job_id: str,
     payload: SceneMergeRequest,
-    session: Session = Depends(get_db)
+    session: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
     service = SceneMergeService(session)
 
     try:
-        scenes = service.merge_scenes(job_id, payload.scene_numbers)
+        scenes = service.merge_scenes(job_id, _owner_sub(current_user), payload.scene_numbers)
     except SceneMergeValidationError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except SceneMergeJobNotEditableError as e:
@@ -294,11 +316,12 @@ async def merge_job_scenes(
 @router.post("/jobs/{job_id}/approve")
 async def approve_job(
     job_id: str,
-    session: Session = Depends(get_db)
+    session: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
     service = JobApprovalService(session)
     try:
-        result = service.approve(job_id)
+        result = service.approve(job_id, _owner_sub(current_user))
         return {
             **result,
             "message": "Scenes approved and events queued"

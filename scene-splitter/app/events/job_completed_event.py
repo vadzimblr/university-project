@@ -8,11 +8,13 @@ class JobCompletedEvent(BaseEvent):
         self,
         job_id: UUID,
         document_id: UUID,
+        owner_sub: str,
         total_scenes: int
     ):
         super().__init__()
         self.job_id = job_id
         self.document_id = document_id
+        self.owner_sub = owner_sub
         self.total_scenes = total_scenes
     
     @property
@@ -39,5 +41,6 @@ class JobCompletedEvent(BaseEvent):
         return {
             'job_id': self.job_id,
             'document_id': self.document_id,
+            'owner_sub': self.owner_sub,
             'total_scenes': self.total_scenes,
         }

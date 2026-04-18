@@ -11,6 +11,7 @@ class Story(Base):
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     uuid = Column(String(255), unique=True, nullable=False, index=True)
+    owner_sub = Column(String(255), nullable=False, default="anonymous", index=True)
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, default=datetime.now, onupdate=datetime.now)
 

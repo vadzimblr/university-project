@@ -17,6 +17,7 @@ class InboxEvent(Base):
     
     story_uuid = Column(String(100), nullable=True, index=True)
     scene_number = Column(Integer, nullable=True, index=True)
+    owner_sub = Column(String(255), nullable=False, default="anonymous", index=True)
     
     processed = Column(Boolean, default=False, nullable=False, index=True)
     processed_at = Column(DateTime)
@@ -29,5 +30,7 @@ class InboxEvent(Base):
     updated_at = Column(DateTime, default=func.now(), onupdate=func.now())
     
     def __repr__(self):
-        return f"<InboxEvent {self.event_type} story={self.story_uuid} scene={self.scene_number} processed={self.processed}>"
-
+        return (
+            f"<InboxEvent {self.event_type} owner={self.owner_sub} story={self.story_uuid} "
+            f"scene={self.scene_number} processed={self.processed}>"
+        )

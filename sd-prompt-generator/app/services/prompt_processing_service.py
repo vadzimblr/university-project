@@ -60,6 +60,7 @@ class PromptProcessingService:
                         scene_number=request_data.scene_number,
                         prompt=enriched_prompt,
                         scene_id=existing_scene.id,
+                        owner_sub=request_data.owner_sub,
                         previous_scene=previous_scene
                     )
                     
@@ -113,6 +114,7 @@ class PromptProcessingService:
                 scene_number=request_data.scene_number,
                 prompt=enriched_prompt,
                 scene_id=new_scene.id,
+                owner_sub=request_data.owner_sub,
                 previous_scene=previous_scene
             )
 
@@ -126,9 +128,12 @@ class PromptProcessingService:
                 location_name = None
             )
 
+        except HTTPException:
+            self.db.rollback()
+            raise
         except Exception as e:
             self.db.rollback()
-            raise HTTPException(status_code=500, detail=e)
+            raise HTTPException(status_code=500, detail=str(e))
 
 
     def __get_scene_response(self, request_data: SceneRequest) -> Optional[SceneResponse]:
@@ -189,7 +194,9 @@ class PromptProcessingService:
         story = self.story_repo.get_by_uuid(request_data.story_uuid)
 
         if story is None:
-            story = self.story_repo.create(request_data.story_uuid)
+            story = self.story_repo.create(request_data.story_uuid, request_data.owner_sub)
+        elif story.owner_sub != request_data.owner_sub:
+            raise HTTPException(status_code=403, detail="Story access denied")
 
         return story
 
@@ -259,6 +266,7 @@ class PromptProcessingService:
             scene_number: int,
             prompt: str,
             scene_id: int,
+            owner_sub: str,
             previous_scene
     ):
         try:
@@ -287,6 +295,7 @@ class PromptProcessingService:
                 scene_number=scene_number,
                 prompt=prompt,
                 scene_id=scene_id,
+                owner_sub=owner_sub,
                 previous_contexts=previous_contexts
             )
             

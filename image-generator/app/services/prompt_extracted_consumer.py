@@ -26,8 +26,10 @@ class PromptExtractedConsumer:
             event_type = body.get('event_type')
             timestamp = body.get('timestamp')
             payload = body.get('payload', {})
+            owner_sub = payload.get('owner_sub') or "anonymous"
             
             logger.info(f"Received event: {event_type} at {timestamp}")
+            logger.info(f"Owner: {owner_sub}")
             logger.info(f"Story UUID: {payload.get('story_uuid')}")
             logger.info(f"Scene number: {payload.get('scene_number')}")
             logger.info(f"Prompt: {payload.get('prompt')[:100] if payload.get('prompt') else 'N/A'}...")
@@ -46,16 +48,17 @@ class PromptExtractedConsumer:
             
             idempotency_key = None
             if story_uuid and scene_number:
-                idempotency_key = f"prompt.extracted:{story_uuid}:{scene_number}"
+                idempotency_key = f"prompt.extracted:{owner_sub}:{story_uuid}:{scene_number}"
             elif scene_id:
-                idempotency_key = f"prompt.extracted:scene_id:{scene_id}"
+                idempotency_key = f"prompt.extracted:{owner_sub}:scene_id:{scene_id}"
             
             inbox_event = inbox_repo.save_event(
                 event_type=event_type,
                 payload=payload,
                 idempotency_key=idempotency_key,
                 story_uuid=story_uuid,
-                scene_number=scene_number
+                scene_number=scene_number,
+                owner_sub=owner_sub,
             )
             
             if inbox_event:

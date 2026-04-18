@@ -80,13 +80,17 @@ class InboxProcessor:
         scene_number = payload['scene_number']
         document_id = payload['document_id']
         scene_text = payload['scene_text']
+        owner_sub = payload.get('owner_sub') or "anonymous"
         
-        self.logger.info(f"Processing scene #{scene_number} from document {document_id}")
+        self.logger.info(
+            f"Processing scene #{scene_number} from document {document_id}, owner {owner_sub}"
+        )
         
         scene_request = SceneRequest(
             story_uuid=document_id,
             scene_number=scene_number,
-            scene_text=scene_text
+            scene_text=scene_text,
+            owner_sub=owner_sub,
         )
         
         result = self.prompt_service.process(scene_request)

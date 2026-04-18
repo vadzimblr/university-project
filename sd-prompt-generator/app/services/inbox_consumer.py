@@ -48,24 +48,29 @@ class SceneEventsInboxConsumer(ConsumerMixin):
             idempotency_key = None
             story_uuid = None
             scene_number = None
+            owner_sub = payload.get('owner_sub') or "anonymous"
             
             if event_type == 'scene.saved':
                 doc_id = payload.get('document_id')
                 scene_num = payload.get('scene_number')
                 if doc_id and scene_num:
-                    idempotency_key = f"scene.saved:{doc_id}:{scene_num}"
+                    idempotency_key = f"scene.saved:{owner_sub}:{doc_id}:{scene_num}"
                     story_uuid = doc_id
                     scene_number = scene_num
             
             print(f"\nReceived event: {event_type} [{timestamp}]")
-            print(f"  Scene #{payload.get('scene_number')}, Document: {payload.get('document_id')}")
+            print(
+                f"  Owner: {owner_sub}, Scene #{payload.get('scene_number')}, "
+                f"Document: {payload.get('document_id')}"
+            )
             
             inbox_event = inbox_repo.save_event(
                 event_type=event_type,
                 payload=payload,
                 idempotency_key=idempotency_key,
                 story_uuid=story_uuid,
-                scene_number=scene_number
+                scene_number=scene_number,
+                owner_sub=owner_sub,
             )
             
             if inbox_event:

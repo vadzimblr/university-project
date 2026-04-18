@@ -9,12 +9,14 @@ class ScenesBatchSavedEvent(BaseEvent):
         self,
         job_id: UUID,
         document_id: UUID,
+        owner_sub: str,
         scene_ids: List[UUID],
         total_count: int
     ):
         super().__init__()
         self.job_id = job_id
         self.document_id = document_id
+        self.owner_sub = owner_sub
         self.scene_ids = scene_ids
         self.total_count = total_count
     
@@ -32,16 +34,17 @@ class ScenesBatchSavedEvent(BaseEvent):
 
     @classmethod
     def get_exchange_name(cls) -> str:
-        return 'scene_saved_events'
+        return 'scenes_batch_saved_events'
 
     @classmethod
     def get_routing_key(cls) -> str:
-        return 'job.completed'
+        return 'scenes.batch_saved'
 
     def to_payload(self):
         return {
             'job_id': self.job_id,
             'document_id': self.document_id,
+            'owner_sub': self.owner_sub,
             'scene_ids': self.scene_ids,
             'total_count': self.total_count,
         }

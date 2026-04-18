@@ -87,8 +87,12 @@ class InboxProcessor:
         story_uuid = payload.get('story_uuid')
         scene_number = payload.get('scene_number')
         prompt = payload.get('prompt')
+        owner_sub = payload.get('owner_sub') or "anonymous"
         
-        self.logger.info(f"Processing prompt.extracted event for story {story_uuid}, scene #{scene_number}")
+        self.logger.info(
+            f"Processing prompt.extracted event for owner {owner_sub}, "
+            f"story {story_uuid}, scene #{scene_number}"
+        )
         self.logger.info(f"Prompt: {prompt}")
         
         try:
@@ -102,6 +106,7 @@ class InboxProcessor:
         story_uuid = payload.get('story_uuid')
         scene_number = payload.get('scene_number')
         prompt = payload.get('prompt')
+        owner_sub = payload.get('owner_sub') or "anonymous"
         
         session = get_db_session()
         try:
@@ -114,7 +119,11 @@ class InboxProcessor:
             reference_image = None
             if story_uuid and scene_number and scene_number > 1:
                 self.logger.info(f"Checking for previous scene image (scene #{scene_number - 1})")
-                previous_image = image_repo.get_previous_scene_image(story_uuid, scene_number)
+                previous_image = image_repo.get_previous_scene_image(
+                    story_uuid,
+                    scene_number,
+                    owner_sub=owner_sub,
+                )
                 if previous_image:
                     self.logger.info(f"Found previous scene image: scene #{previous_image.scene_number}")
                     reference_image = minio_service.download_as_base64(
@@ -191,6 +200,7 @@ class InboxProcessor:
                     saved_image = image_repo.save_image(
                         story_uuid=story_uuid,
                         scene_number=scene_number,
+                        owner_sub=owner_sub,
                         minio_path=object_name,
                         minio_bucket=bucket_name,
                         file_size=upload_result['size'],

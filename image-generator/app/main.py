@@ -5,6 +5,7 @@ import os
 from sqlalchemy.orm import Session
 
 from .utils.database import get_db
+from .utils.auth import get_current_user
 from .repositories.generated_image_repository import GeneratedImageRepository
 from .services.minio_service import MinioService
 
@@ -29,6 +30,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+def _owner_sub(current_user: dict) -> str:
+    return str(current_user.get("sub") or "anonymous")
 
 
 @app.get("/")
@@ -77,10 +82,16 @@ async def get_latest_scene_image(
     story_uuid: str,
     scene_number: int,
     expires_seconds: int = Query(3600, ge=60, le=86400),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user),
 ):
+    owner_sub = _owner_sub(current_user)
     image_repo = GeneratedImageRepository(db)
-    image = image_repo.get_latest_by_story_and_scene(story_uuid, scene_number)
+    image = image_repo.get_latest_by_story_and_scene(
+        story_uuid,
+        scene_number,
+        owner_sub=owner_sub,
+    )
 
     if not image:
         raise HTTPException(status_code=404, detail="Image not found")

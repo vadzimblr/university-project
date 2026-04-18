@@ -34,8 +34,8 @@ class JobApprovalService:
         self.job_repo = ProcessingJobRepository(session)
         self.outbox_repo = OutboxRepository(session)
 
-    def approve(self, job_id: str) -> dict:
-        job = self.job_repo.get_by_id(job_id)
+    def approve(self, job_id: str, owner_sub: str) -> dict:
+        job = self.job_repo.get_by_id_for_owner(job_id, owner_sub)
         if not job:
             raise JobNotFoundError(f"Job {job_id} not found")
 
@@ -55,6 +55,8 @@ class JobApprovalService:
         if not scenes:
             raise ScenesMissingError(f"Job {job_id} has no scenes to publish")
 
+        job_owner_sub = job.document.owner_sub if job.document else owner_sub
+
         for scene in scenes:
             event = SceneSavedEvent(
                 scene_number=scene.scene_number,
@@ -62,6 +64,7 @@ class JobApprovalService:
                 scene_text=scene.scene_text,
                 scene_id=scene.id,
                 job_id=job.id,
+                owner_sub=job_owner_sub,
                 word_count=scene.word_count,
                 char_count=scene.char_count,
             )
@@ -70,6 +73,7 @@ class JobApprovalService:
         batch_event = ScenesBatchSavedEvent(
             job_id=job.id,
             document_id=job.document_id,
+            owner_sub=job_owner_sub,
             scene_ids=[scene.id for scene in scenes],
             total_count=len(scenes),
         )
@@ -78,6 +82,7 @@ class JobApprovalService:
         completed_event = JobCompletedEvent(
             job_id=job.id,
             document_id=job.document_id,
+            owner_sub=job_owner_sub,
             total_scenes=len(scenes),
         )
         self.outbox_repo.create_event(event=completed_event, session=self.session)

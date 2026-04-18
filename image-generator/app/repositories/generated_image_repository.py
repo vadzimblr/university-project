@@ -13,6 +13,7 @@ class GeneratedImageRepository:
         self,
         story_uuid: str,
         scene_number: int,
+        owner_sub: str,
         minio_path: str,
         minio_bucket: str,
         file_size: int,
@@ -22,6 +23,7 @@ class GeneratedImageRepository:
         image = GeneratedImage(
             story_uuid=story_uuid,
             scene_number=scene_number,
+            owner_sub=owner_sub,
             minio_path=minio_path,
             minio_bucket=minio_bucket,
             file_size=file_size,
@@ -36,55 +38,50 @@ class GeneratedImageRepository:
     def get_by_story_and_scene(
         self,
         story_uuid: str,
-        scene_number: int
+        scene_number: int,
+        owner_sub: Optional[str] = None,
     ) -> List[GeneratedImage]:
-        return (
-            self.db.query(GeneratedImage)
-            .filter(
-                GeneratedImage.story_uuid == story_uuid,
-                GeneratedImage.scene_number == scene_number
-            )
-            .order_by(GeneratedImage.created_at.desc())
-            .all()
+        query = self.db.query(GeneratedImage).filter(
+            GeneratedImage.story_uuid == story_uuid,
+            GeneratedImage.scene_number == scene_number,
         )
+        if owner_sub is not None:
+            query = query.filter(GeneratedImage.owner_sub == owner_sub)
+        return query.order_by(GeneratedImage.created_at.desc()).all()
     
     def get_latest_by_story_and_scene(
         self,
         story_uuid: str,
-        scene_number: int
+        scene_number: int,
+        owner_sub: Optional[str] = None,
     ) -> Optional[GeneratedImage]:
-        return (
-            self.db.query(GeneratedImage)
-            .filter(
-                GeneratedImage.story_uuid == story_uuid,
-                GeneratedImage.scene_number == scene_number
-            )
-            .order_by(GeneratedImage.created_at.desc())
-            .first()
+        query = self.db.query(GeneratedImage).filter(
+            GeneratedImage.story_uuid == story_uuid,
+            GeneratedImage.scene_number == scene_number,
         )
+        if owner_sub is not None:
+            query = query.filter(GeneratedImage.owner_sub == owner_sub)
+        return query.order_by(GeneratedImage.created_at.desc()).first()
     
     def get_previous_scene_image(
         self,
         story_uuid: str,
-        current_scene_number: int
+        current_scene_number: int,
+        owner_sub: Optional[str] = None,
     ) -> Optional[GeneratedImage]:
-        return (
-            self.db.query(GeneratedImage)
-            .filter(
-                GeneratedImage.story_uuid == story_uuid,
-                GeneratedImage.scene_number < current_scene_number
-            )
-            .order_by(GeneratedImage.scene_number.desc(), GeneratedImage.created_at.desc())
-            .first()
+        query = self.db.query(GeneratedImage).filter(
+            GeneratedImage.story_uuid == story_uuid,
+            GeneratedImage.scene_number < current_scene_number,
         )
+        if owner_sub is not None:
+            query = query.filter(GeneratedImage.owner_sub == owner_sub)
+        return query.order_by(GeneratedImage.scene_number.desc(), GeneratedImage.created_at.desc()).first()
     
-    def get_all_by_story(self, story_uuid: str) -> List[GeneratedImage]:
-        return (
-            self.db.query(GeneratedImage)
-            .filter(GeneratedImage.story_uuid == story_uuid)
-            .order_by(GeneratedImage.scene_number, GeneratedImage.created_at)
-            .all()
-        )
+    def get_all_by_story(self, story_uuid: str, owner_sub: Optional[str] = None) -> List[GeneratedImage]:
+        query = self.db.query(GeneratedImage).filter(GeneratedImage.story_uuid == story_uuid)
+        if owner_sub is not None:
+            query = query.filter(GeneratedImage.owner_sub == owner_sub)
+        return query.order_by(GeneratedImage.scene_number, GeneratedImage.created_at).all()
     
     def get_all(self, limit: Optional[int] = None) -> List[GeneratedImage]:
         query = (
@@ -105,4 +102,3 @@ class GeneratedImageRepository:
         self.db.delete(image)
         self.db.commit()
         return True
-

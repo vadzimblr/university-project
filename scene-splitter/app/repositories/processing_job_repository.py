@@ -6,6 +6,7 @@ import uuid
 from enum import Enum
 
 from ..models.processing_job import ProcessingJob
+from ..models.document import Document
 from ..models.enums import ProcessingStatus, ProcessingStep
 
 
@@ -34,6 +35,17 @@ class ProcessingJobRepository:
     
     def get_by_id(self, job_id: str) -> Optional[ProcessingJob]:
         return self.db.query(ProcessingJob).filter(ProcessingJob.id == job_id).first()
+
+    def get_by_id_for_owner(self, job_id: str, owner_sub: str) -> Optional[ProcessingJob]:
+        return (
+            self.db.query(ProcessingJob)
+            .join(Document, Document.id == ProcessingJob.document_id)
+            .filter(
+                ProcessingJob.id == job_id,
+                Document.owner_sub == owner_sub,
+            )
+            .first()
+        )
     
     def get_by_celery_task_id(self, celery_task_id: str) -> Optional[ProcessingJob]:
         return self.db.query(ProcessingJob).filter(

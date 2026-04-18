@@ -26,8 +26,8 @@ class SceneUpdateService:
         self.job_repo = ProcessingJobRepository(session)
         self.metrics = SceneMetricsService()
 
-    def update_scenes(self, job_id: str, patches: List[Dict[str, Any]]) -> List[Scene]:
-        job = self.job_repo.get_by_id(job_id)
+    def update_scenes(self, job_id: str, owner_sub: str, patches: List[Dict[str, Any]]) -> List[Scene]:
+        job = self.job_repo.get_by_id_for_owner(job_id, owner_sub)
         if not job:
             raise JobNotEditableError(f"Job {job_id} not found")
 

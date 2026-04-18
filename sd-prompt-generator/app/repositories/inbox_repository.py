@@ -16,7 +16,8 @@ class InboxRepository:
         payload: Dict[str, Any],
         idempotency_key: Optional[str] = None,
         story_uuid: Optional[str] = None,
-        scene_number: Optional[int] = None
+        scene_number: Optional[int] = None,
+        owner_sub: str = "anonymous",
     ) -> Optional[InboxEvent]:
         if idempotency_key:
             existing = (
@@ -34,7 +35,8 @@ class InboxRepository:
             retry_count=0,
             idempotency_key=idempotency_key,
             story_uuid=story_uuid,
-            scene_number=scene_number
+            scene_number=scene_number,
+            owner_sub=owner_sub,
         )
         self.db.add(inbox_event)
         self.db.commit()
@@ -132,7 +134,12 @@ class InboxRepository:
                 InboxEvent.processed == False,
                 InboxEvent.retry_count < max_retries
             )
-            .order_by(InboxEvent.story_uuid, InboxEvent.scene_number, InboxEvent.created_at)
+            .order_by(
+                InboxEvent.owner_sub,
+                InboxEvent.story_uuid,
+                InboxEvent.scene_number,
+                InboxEvent.created_at,
+            )
             .with_for_update(skip_locked=True)
             .all()
         )
@@ -157,6 +164,7 @@ class InboxRepository:
             previous_scene_processed = (
                 self.db.query(InboxEvent)
                 .filter(
+                    InboxEvent.owner_sub == event.owner_sub,
                     InboxEvent.story_uuid == event.story_uuid,
                     InboxEvent.scene_number == event.scene_number - 1,
                     InboxEvent.processed == True

@@ -11,6 +11,7 @@ class SceneSavedEvent(BaseEvent):
         scene_text: str,
         scene_id: UUID,
         job_id: UUID,
+        owner_sub: str,
         word_count: int,
         char_count: int
     ):
@@ -20,6 +21,7 @@ class SceneSavedEvent(BaseEvent):
         self.scene_text = scene_text
         self.scene_id = scene_id
         self.job_id = job_id
+        self.owner_sub = owner_sub
         self.word_count = word_count
         self.char_count = char_count
     
@@ -50,6 +52,7 @@ class SceneSavedEvent(BaseEvent):
             'scene_text': self.scene_text,
             'scene_id': self.scene_id,
             'job_id': self.job_id,
+            'owner_sub': self.owner_sub,
             'word_count': self.word_count,
             'char_count': self.char_count,
         }

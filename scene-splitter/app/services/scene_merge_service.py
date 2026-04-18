@@ -34,10 +34,10 @@ class SceneMergeService:
         self.job_repo = ProcessingJobRepository(session)
         self.metrics = SceneMetricsService()
 
-    def merge_scenes(self, job_id: str, scene_numbers: List[int]) -> List[Scene]:
+    def merge_scenes(self, job_id: str, owner_sub: str, scene_numbers: List[int]) -> List[Scene]:
         numbers = self._validate_scene_numbers(scene_numbers)
 
-        job = self.job_repo.get_by_id(job_id)
+        job = self.job_repo.get_by_id_for_owner(job_id, owner_sub)
         if not job:
             raise JobNotFoundError(f"Job {job_id} not found")
 

@@ -25,6 +25,7 @@ class PromptExtractedEvent(BaseEvent):
         scene_number: int,
         prompt: str,
         scene_id: UUID,
+        owner_sub: str,
         previous_contexts: Optional[List[PreviousContext]] = None
     ):
         super().__init__()
@@ -32,6 +33,7 @@ class PromptExtractedEvent(BaseEvent):
         self.scene_number = scene_number
         self.prompt = prompt
         self.scene_id = scene_id
+        self.owner_sub = owner_sub
         self.previous_contexts = previous_contexts or []
     
     @property
@@ -60,5 +62,6 @@ class PromptExtractedEvent(BaseEvent):
             'scene_number': self.scene_number,
             'prompt': self.prompt,
             'scene_id': self.scene_id,
+            'owner_sub': self.owner_sub,
             'previous_contexts': [ctx.to_dict() for ctx in self.previous_contexts]
         }

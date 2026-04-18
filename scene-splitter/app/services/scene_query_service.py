@@ -25,8 +25,8 @@ class SceneQueryService:
         self.job_repo = ProcessingJobRepository(session)
         self._ensure_tokenizer()
 
-    def get_scene_sentences(self, job_id: str, scene_number: int) -> List[str]:
-        job = self.job_repo.get_by_id(job_id)
+    def get_scene_sentences(self, job_id: str, scene_number: int, owner_sub: str) -> List[str]:
+        job = self.job_repo.get_by_id_for_owner(job_id, owner_sub)
         if not job:
             raise JobNotFoundError(f"Job {job_id} not found")
 
